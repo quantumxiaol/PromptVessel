@@ -1,0 +1,40 @@
+{
+  "dicom_dir": "/Volumes/ZHITAI2T/dev/med_agent_dev/PromptVessel/datasets/raw/DENG_ZHENG_HUA_05617022/CT_HEAD_PERFUSION_20180311_173712_370000/__0501",
+  "stl_path": "/Volumes/ZHITAI2T/dev/med_agent_dev/PromptVessel/datasets/labled/01004/最终的血管图.stl",
+  "slab_mm": 0.6000000000000001,
+  "mask_dilate": 11,
+  "grid_step": 64,
+  "selected": {
+    "ref1": {
+      "slice_index": 111,
+      "instance_number": 112,
+      "z_position": 110.92,
+      "stl_point_score": 21053,
+      "raw_path": "prompt/ref1_raw.png",
+      "marked_path": "prompt/ref1_marked.png",
+      "dicom_path": "/Volumes/ZHITAI2T/dev/med_agent_dev/PromptVessel/datasets/raw/DENG_ZHENG_HUA_05617022/CT_HEAD_PERFUSION_20180311_173712_370000/__0501/DENG_ZHENG_HUA.CT.CT_HEAD_PERFUSION.0501.0112.2018.03.20.16.47.32.353148.30301668.IMA",
+      "panel_path": "prompt/ref1_panel.png"
+    },
+    "ref2": {
+      "slice_index": 50,
+      "instance_number": 51,
+      "z_position": 86.52,
+      "stl_point_score": 14068,
+      "raw_path": "prompt/ref2_raw.png",
+      "marked_path": "prompt/ref2_marked.png",
+      "dicom_path": "/Volumes/ZHITAI2T/dev/med_agent_dev/PromptVessel/datasets/raw/DENG_ZHENG_HUA_05617022/CT_HEAD_PERFUSION_20180311_173712_370000/__0501/DENG_ZHENG_HUA.CT.CT_HEAD_PERFUSION.0501.0051.2018.03.20.16.47.32.353148.30299716.IMA",
+      "panel_path": "prompt/ref2_panel.png"
+    },
+    "target": {
+      "slice_index": 92,
+      "instance_number": 93,
+      "z_position": 103.32,
+      "stl_point_score": 10919,
+      "raw_path": "prompt/target_raw.png",
+      "marked_path": "prompt/target_marked.png",
+      "dicom_path": "/Volumes/ZHITAI2T/dev/med_agent_dev/PromptVessel/datasets/raw/DENG_ZHENG_HUA_05617022/CT_HEAD_PERFUSION_20180311_173712_370000/__0501/DENG_ZHENG_HUA.CT.CT_HEAD_PERFUSION.0501.0093.2018.03.20.16.47.32.353148.30301060.IMA",
+      "grid_path": "prompt/target_grid.png",
+      "demo_raw_path": "prompt/target_raw.png"
+    }
+  }
+}
