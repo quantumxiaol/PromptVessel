@@ -4,12 +4,20 @@
 
 这不是诊断系统，只用于把人工复核注意力引导到候选区域。
 
+## Environment
+
+```bash
+uv lock --default-index "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple"
+uv sync
+```
+
 ## 目录
 
 - `scripts/download_model.py`: 从 Hugging Face 或 ModelScope 下载模型快照到 `modelsweights/`
 - `scripts/convert_ima_to_png.py`: 把 CTA CE IMA/DICOM 文件夹转换成按空间顺序排列的 PNG 序列
 - `scripts/prepare_prompt_images.py`: 从 DICOM CE 序列和血管 STL 投影生成 in-context reference 图和 target 图
 - `scripts/test_gemma_single_slice.py`: 加载本地 Gemma，对 `test_data/` 中一张切片做单张 JSON boxes + overlay 测试
+- `scripts/test_qwen_single_slice.py`: 调 Qwen-VL API，对 `test_data/` 中一张切片做同样的 JSON boxes + overlay 测试
 - `infer_vessel_boxes.py`: 调用 OpenAI/vLLM compatible VLM 输出 JSON boxes，并渲染 overlay/mask
 - `src/promptvessel/api.py`: FastAPI 服务，提供 `/annotate-paths`
 - `scripts/annotate_ce_series.py`: 批量调用服务处理一个目录里的多张切片
@@ -197,6 +205,52 @@ uv run python scripts/test_gemma_single_slice.py \
 脚本会加载 `modelsweights/gemma-4-e4b`，把两张 reference panel 和一张临时加黄色网格的 target 图送给 Gemma。Gemma 只输出 JSON boxes；脚本再把 boxes 叠加到原始 target PNG 上。Mac 上可能因为显存或算子支持失败，正式跑建议放到 48G 4090 机器。
 
 控制台和 report 会包含：实际使用的 reference 图片路径/尺寸、target 路径/尺寸、完整 prompt 文本、模型路径、device/dtype、输入/输出 token 数、模型加载/预处理/generate/decode/parse/render/total 用时、进程 RSS，以及 CUDA/MPS 可用时的显存统计。需要把完整 prompt 也打印到控制台时，加 `--print-prompt`。
+
+## Qwen-VL API 单张测试
+
+`.env` 中配置：
+
+```bash
+QWEN_API_KEY=sk-...
+QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+QWEN_MODEL=qwen-vl-max-latest
+```
+
+运行：
+
+```bash
+uv run python scripts/test_qwen_single_slice.py
+```
+
+指定目标图：
+
+```bash
+uv run python scripts/test_qwen_single_slice.py \
+  --target test_data/cta_ce_slice_0092.png
+```
+
+默认读取：
+
+- `prompt/ref1_panel.png`
+- `prompt/ref2_panel.png`
+- `prompt/vessel_boxes_prompt.txt`
+- `test_data/` 下第一张图片
+
+脚本会把三张输入图转成 base64 data URL，通过 DashScope OpenAI-compatible `/chat/completions` 调 Qwen。目标图会临时加黄色网格后发给模型；输出 boxes 再叠加到原始 target PNG 上。
+
+默认输出和目标图在同一路径下：
+
+- `test_data/cta_ce_slice_0092_processed.json`
+- `test_data/cta_ce_slice_0092_processed.png`
+- `test_data/cta_ce_slice_0092_processed_mask.png`
+- `test_data/cta_ce_slice_0092_processed_report.json`
+
+如果不想覆盖 Gemma 测试结果，可以改后缀：
+
+```bash
+uv run python scripts/test_qwen_single_slice.py \
+  --output-suffix _qwen_processed
+```
 
 ## 单张路径调用
 
