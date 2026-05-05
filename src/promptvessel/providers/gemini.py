@@ -1,17 +1,21 @@
 from __future__ import annotations
 
-from typing import Literal
+from pathlib import Path
 
-from med_vlm_service.config import get_settings
-from med_vlm_service.providers.base import OpenAILikeProvider
-from med_vlm_service.providers.roi_parser import parse_roi_for_gemini
-from med_vlm_service.schema.roi import NormalizedROI
+from promptvessel.providers.openai_compatible import (
+    OpenAICompatibleVesselProvider,
+    VesselResponse as GeminiVesselResponse,
+    VesselUsage as GeminiUsage,
+    image_to_data_url,
+)
 
 
-class GeminiProvider(OpenAILikeProvider):
-    name = "gemini-vl"
-    api_key_env_name = "GEMINI_API_KEY"
-    provider_error_name = "Gemini"
+DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_GEMINI_MODEL = "gemini-3.1-pro-preview-thinking"
+
+
+class GeminiProvider(OpenAICompatibleVesselProvider):
+    provider_name = "gemini-vl"
 
     def __init__(
         self,
@@ -19,17 +23,45 @@ class GeminiProvider(OpenAILikeProvider):
         api_key: str | None = None,
         base_url: str | None = None,
         model: str | None = None,
-        timeout_seconds: float | None = None,
-        image_input_mode: Literal["base64", "url", "auto"] = "base64",
+        timeout_seconds: float = 120.0,
     ) -> None:
-        settings = get_settings()
         super().__init__(
-            api_key=api_key or settings.gemini_api_key,
-            base_url=base_url or settings.gemini_base_url,
-            model=model or settings.gemini_model,
-            timeout_seconds=timeout_seconds or settings.request_timeout_seconds,
-            image_input_mode=image_input_mode,
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            api_key_env="GEMINI_API_KEY",
+            base_url_env="GEMINI_BASE_URL",
+            model_env="GEMINI_MODEL",
+            default_base_url=DEFAULT_GEMINI_BASE_URL,
+            default_model=DEFAULT_GEMINI_MODEL,
+            timeout_seconds=timeout_seconds,
         )
 
-    def _parse_roi(self, raw_text: str, *, width: int, height: int) -> NormalizedROI:
-        return parse_roi_for_gemini(raw_text, width=width, height=height)
+    def infer_vessel_boxes(
+        self,
+        *,
+        ref1_path: str | Path,
+        ref2_path: str | Path,
+        target_grid_path: str | Path,
+        prompt_text: str,
+        max_tokens: int = 1800,
+        temperature: float = 0.0,
+    ) -> GeminiVesselResponse:
+        return super().infer_vessel_boxes(
+            ref1_path=ref1_path,
+            ref2_path=ref2_path,
+            target_grid_path=target_grid_path,
+            prompt_text=prompt_text,
+            max_tokens=max_tokens,
+            temperature=temperature,
+        )
+
+
+__all__ = [
+    "DEFAULT_GEMINI_BASE_URL",
+    "DEFAULT_GEMINI_MODEL",
+    "GeminiProvider",
+    "GeminiUsage",
+    "GeminiVesselResponse",
+    "image_to_data_url",
+]

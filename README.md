@@ -18,6 +18,8 @@ uv sync
 - `scripts/prepare_prompt_images.py`: 从 DICOM CE 序列和血管 STL 投影生成 in-context reference 图和 target 图
 - `scripts/test_gemma_single_slice.py`: 加载本地 Gemma，对 `test_data/` 中一张切片做单张 JSON boxes + overlay 测试
 - `scripts/test_qwen_single_slice.py`: 调 Qwen-VL API，对 `test_data/` 中一张切片做同样的 JSON boxes + overlay 测试
+- `scripts/test_gemini_single_slice.py`: 调 Gemini API，对 `test_data/` 中一张切片做同样的 JSON boxes + overlay 测试
+- `scripts/test_openai_single_slice.py`: 调 OpenAI API，对 `test_data/` 中一张切片做同样的 JSON boxes + overlay 测试
 - `infer_vessel_boxes.py`: 调用 OpenAI/vLLM compatible VLM 输出 JSON boxes，并渲染 overlay/mask
 - `src/promptvessel/api.py`: FastAPI 服务，提供 `/annotate-paths`
 - `scripts/annotate_ce_series.py`: 批量调用服务处理一个目录里的多张切片
@@ -251,6 +253,64 @@ uv run python scripts/test_qwen_single_slice.py \
 uv run python scripts/test_qwen_single_slice.py \
   --output-suffix _qwen_processed
 ```
+
+## Gemini API 单张测试
+
+`.env` 中配置：
+
+```bash
+GEMINI_API_KEY=
+GEMINI_BASE_URL=
+GEMINI_MODEL=gemini-3.1-pro-preview-thinking
+```
+
+如果 `GEMINI_BASE_URL` 留空，脚本默认使用：
+
+```text
+https://generativelanguage.googleapis.com/v1beta/openai
+```
+
+运行：
+
+```bash
+uv run python scripts/test_gemini_single_slice.py
+```
+
+默认输出后缀是 `_gemini_processed`，例如：
+
+```text
+test_data/cta_ce_slice_0092_gemini_processed.json
+test_data/cta_ce_slice_0092_gemini_processed.png
+test_data/cta_ce_slice_0092_gemini_processed_mask.png
+test_data/cta_ce_slice_0092_gemini_processed_report.json
+```
+
+## OpenAI API 单张测试
+
+`.env` 中配置：
+
+```bash
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-5
+```
+
+运行：
+
+```bash
+uv run python scripts/test_openai_single_slice.py
+```
+
+默认输出后缀是 `_openai_processed`，例如：
+
+```text
+test_data/cta_ce_slice_0092_openai_processed.json
+test_data/cta_ce_slice_0092_openai_processed.png
+test_data/cta_ce_slice_0092_openai_processed_mask.png
+test_data/cta_ce_slice_0092_openai_processed_report.json
+```
+
+Gemini/OpenAI/Qwen 三个 API 测试脚本的输入方式一致：读取两张 reference panel、读取同一个文字 prompt、给目标图临时加黄色网格，把三张图都转成 base64 data URL 发给模型。模型只输出 JSON boxes，本地再生成 overlay/mask/report。
 
 ## 单张路径调用
 
