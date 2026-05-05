@@ -15,6 +15,7 @@ uv sync
 
 - `scripts/download_model.py`: 从 Hugging Face 或 ModelScope 下载模型快照到 `modelsweights/`
 - `scripts/convert_ima_to_png.py`: 把 CTA CE IMA/DICOM 文件夹转换成按空间顺序排列的 PNG 序列
+- `scripts/export_ce_stl_to_nifti.py`: 把 CTA CE DICOM 序列和血管 STL 导出为同空间对齐的 CE/mask NIfTI
 - `scripts/prepare_prompt_images.py`: 从 DICOM CE 序列和血管 STL 投影生成 in-context reference 图和 target 图
 - `scripts/test_gemma_single_slice.py`: 加载本地 Gemma，对 `test_data/` 中一张切片做单张 JSON boxes + overlay 测试
 - `scripts/test_qwen_single_slice.py`: 调 Qwen-VL API，对 `test_data/` 中一张切片做同样的 JSON boxes + overlay 测试
@@ -127,6 +128,36 @@ uv run python scripts/convert_ima_to_png.py \
 ```
 
 脚本会按 DICOM patient z 方向排序，应用 `RescaleSlope/RescaleIntercept`，优先使用 DICOM 自带窗宽窗位；如果没有窗宽窗位，会用灰度百分位兜底。输出目录里会写 `conversion_metadata.json`，记录每张 PNG 对应的原始 DICOM 路径、sorted index、instance number、z 位置和窗宽窗位。
+
+## DICOM/STL 转 NIfTI
+
+导出一对同空间对齐的 NIfTI：
+
+```bash
+uv run python scripts/export_ce_stl_to_nifti.py
+```
+
+默认读取：
+
+- `datasets/raw/DENG_ZHENG_HUA_05617022/CT_HEAD_PERFUSION_20180311_173712_370000/__0501`
+- `datasets/labled/01004/最终的血管图.stl`
+
+默认输出：
+
+- `datasets/nii/01004/ce.nii.gz`
+- `datasets/nii/01004/vessel_mask.nii.gz`
+- `datasets/nii/01004/nifti_export_metadata.json`
+
+`ce.nii.gz` 保存 rescale 后的 HU 强度，dtype 为 `int16`；`vessel_mask.nii.gz` 是二值 mask，dtype 为 `uint8`，只有 `0/1`。两个文件使用相同 shape、spacing 和 affine。STL mask 会按 DICOM patient 坐标切到每个 CE 切片平面，生成每层血管横截面后填充为二值区域。
+
+指定路径：
+
+```bash
+uv run python scripts/export_ce_stl_to_nifti.py \
+  --dicom-dir /path/to/ce_ima_folder \
+  --stl /path/to/vessel.stl \
+  --out-dir /path/to/out_nifti
+```
 
 ## 从 DICOM/STL 准备 prompt 图
 
